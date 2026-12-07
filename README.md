@@ -10,7 +10,7 @@ Abre os programas da MC Serviços no Windows, sempre na última versão publicad
 - Ao abrir um programa pelo MC Hub ou por um atalho: confere a última release, baixa se houver versão nova, valida o SHA-256, guarda a anterior e abre. Sem internet, abre a que já está no PC. Programa aberto só é trocado na próxima vez.
 - Sites (WhatsApp, Bling, Canva…) abrem como aplicativo: usa o que já está instalado no Chrome ou no Edge; se não houver, abre em janela própria e deixa um atalho no menu Iniciar.
 - O Drive abre a unidade da conta da loja no Windows; sem ela, abre o site.
-- Só abre o que está na lista em `src/Catalogo.cs`.
+- Só abre o que está na lista em `src/Catalogo.cs`, mais os **atalhos do Windows** criados no MC Hub (1.3.0): `mchub://atalho/<caminho>`. Aceita só caminho completo com unidade ou %variável%, sem parâmetros nem "..", de arquivo ou pasta que existe; na primeira vez de cada caminho, em cada PC, pergunta antes de abrir e guarda a resposta em `atalhos-liberados.txt` (`src/Atalhos.cs`).
 - O próprio launcher também se atualiza (confere ao abrir a janela; vale na próxima vez que abrir).
 
 Baixar: **[MC-Launcher.exe](https://github.com/Kelven-Colombo/mc-launcher/releases/latest/download/MC-Launcher.exe)**. Não é assinado: na primeira vez o Windows mostra "o Windows protegeu o computador" → *Mais informações* → *Executar assim mesmo*.

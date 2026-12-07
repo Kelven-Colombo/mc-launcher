@@ -16,11 +16,27 @@ namespace MCLauncher
 #if DEBUG
             if (args.Length == 2 && args[0] == "--preparar") return Testar(args[1]);
             if (args.Length == 2 && args[0] == "--voltar") { new Atualizador(Catalogo.PorId(args[1])).VoltarVersao(); return 0; }
+            // Só confere o caminho do atalho (sem abrir): grava em saida-atalho.txt
+            if (args.Length == 2 && args[0] == "--conferir-atalho") { System.IO.File.WriteAllText(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "saida-atalho.txt"), Atalhos.CaminhoPedido(new[] { args[1] }) ?? "(recusado)"); return 0; }
 #endif
             var app = new Application { ShutdownMode = ShutdownMode.OnLastWindowClose };
             Tema.Aplicar(app);
             Instalacao.Migrar();
             Instalacao.Limpar();
+
+            // Atalho do Windows criado no MC Hub
+            if (args.Length == 1 && args[0].StartsWith("mchub://atalho/", StringComparison.OrdinalIgnoreCase))
+            {
+                var caminho = Atalhos.CaminhoPedido(args);
+                try
+                {
+                    if (caminho == null) MessageBox.Show("Esse atalho não tem um caminho aceito (ex.: C:\\Pasta\\Programa.exe).", "MC Launcher");
+                    else Atalhos.Abrir(caminho);
+                }
+                catch (Exception e) { Instalacao.Registrar("atalho", e); MessageBox.Show("Não deu para abrir:\n\n" + caminho, "MC Launcher"); }
+                Instalacao.AtualizarSe().GetAwaiter().GetResult();
+                return 0;
+            }
 
             var id = IdPedido(args);
             var prog = id == null ? null : Catalogo.PorId(id);
