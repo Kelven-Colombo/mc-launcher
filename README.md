@@ -11,6 +11,7 @@ Abre os programas da MC Serviços no Windows, sempre na última versão publicad
 - Sites (WhatsApp, Bling, Canva…) abrem como aplicativo: usa o que já está instalado no Chrome ou no Edge; se não houver, abre em janela própria e deixa um atalho no menu Iniciar.
 - O Drive abre a unidade da conta da loja no Windows; sem ela, abre o site.
 - Só abre o que está na lista em `src/Catalogo.cs`, mais os **atalhos do Windows** criados no MC Hub (1.3.0): `mchub://atalho/<caminho>`. Aceita só caminho completo com unidade ou %variável%, sem parâmetros nem "..", de arquivo ou pasta que existe; na primeira vez de cada caminho, em cada PC, pergunta antes de abrir e guarda a resposta em `atalhos-liberados.txt` (`src/Atalhos.cs`).
+- **Drive da loja** (1.4.0): `mchub://drive/<id>/<caminho>` abre uma pasta ou arquivo criado pelo MC Hub (anexos das pendências) no Drive do Windows da conta da loja. O caminho é dentro do Meu Drive e só vale dentro de `MC Hub\`, sem "..". Espera até 10 s o Drive baixar um arquivo novo; sem o Drive da loja no PC, ou se ainda não chegou, abre no navegador (`src/DriveLoja.cs`).
 - O próprio launcher também se atualiza (confere ao abrir a janela; vale na próxima vez que abrir).
 
 Baixar: **[MC-Launcher.exe](https://github.com/Kelven-Colombo/mc-launcher/releases/latest/download/MC-Launcher.exe)**. Não é assinado: na primeira vez o Windows mostra "o Windows protegeu o computador" → *Mais informações* → *Executar assim mesmo*.

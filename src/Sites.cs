@@ -142,6 +142,10 @@ namespace MCLauncher
             else Iniciar("https://accounts.google.com/AccountChooser?Email=" + Uri.EscapeDataString(ContaDaLoja) + "&continue=" + Uri.EscapeDataString(p.Url), "");
         }
 
+        /// <summary>Abre o endereço do Google já escolhendo a conta da loja.</summary>
+        public static void AbrirComContaDaLoja(string url) =>
+            Iniciar("https://accounts.google.com/AccountChooser?Email=" + Uri.EscapeDataString(ContaDaLoja) + "&continue=" + Uri.EscapeDataString(url), "");
+
         public static string PastaDoDrive()
         {
             string unica = null;

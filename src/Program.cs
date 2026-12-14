@@ -17,12 +17,27 @@ namespace MCLauncher
             if (args.Length == 2 && args[0] == "--preparar") return Testar(args[1]);
             if (args.Length == 2 && args[0] == "--voltar") { new Atualizador(Catalogo.PorId(args[1])).VoltarVersao(); return 0; }
             // Só confere o caminho do atalho (sem abrir): grava em saida-atalho.txt
+            if (args.Length == 2 && args[0] == "--conferir-drive") { var d = DriveLoja.Pedido(new[] { args[1] }); System.IO.File.WriteAllText(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "saida-drive.txt"), d == null ? "(recusado)" : d.Item1 + "|" + d.Item2); return 0; }
             if (args.Length == 2 && args[0] == "--conferir-atalho") { System.IO.File.WriteAllText(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "saida-atalho.txt"), Atalhos.CaminhoPedido(new[] { args[1] }) ?? "(recusado)"); return 0; }
 #endif
             var app = new Application { ShutdownMode = ShutdownMode.OnLastWindowClose };
             Tema.Aplicar(app);
             Instalacao.Migrar();
             Instalacao.Limpar();
+
+            // Pasta ou arquivo do Drive da loja (anexos das pendências no MC Hub)
+            if (DriveLoja.EhPedido(args))
+            {
+                var pedido = DriveLoja.Pedido(args);
+                try
+                {
+                    if (pedido == null) MessageBox.Show("Esse link do Drive não é aceito.", "MC Launcher");
+                    else DriveLoja.Abrir(pedido.Item1, pedido.Item2);
+                }
+                catch (Exception e) { Instalacao.Registrar("drive", e); MessageBox.Show("Não deu para abrir no Drive.", "MC Launcher"); }
+                Instalacao.AtualizarSe().GetAwaiter().GetResult();
+                return 0;
+            }
 
             // Atalho do Windows criado no MC Hub
             if (args.Length == 1 && args[0].StartsWith("mchub://atalho/", StringComparison.OrdinalIgnoreCase))
