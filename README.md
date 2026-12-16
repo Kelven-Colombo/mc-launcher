@@ -24,10 +24,12 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1
 python testes\testar.py
 ```
 
-Na release, publique **os dois** arquivos de `dist\`: `MC-Launcher.exe` e `MC-Abridor.exe` (o mesmo programa com o nome antigo), enquanto o botão de download do MC Hub ainda baixar `MC-Abridor.exe`.
+Na release, publique o `dist\MC-Launcher.exe`. Até a 1.5.0 as releases levavam também o `MC-Abridor.exe` (o mesmo programa com o nome antigo), para o MC Abridor 1.1 e o link antigo do MC Hub; desde a 1.6.0, não precisa mais.
 
 O repositório se chamava `mc-abridor` e foi renomeado para `mc-launcher` em 03/12/2026, depois que todos os PCs da loja estavam na 1.2. O GitHub desvia o nome antigo para o novo; não crie outro repositório chamado `mc-abridor`, senão o desvio para de funcionar.
 
 Ícone: `recursos\gerar-icone.ps1` desenha e grava `recursos\icone.ico`.
+
+Programa com instalador (Downme, FotoPrint): `Tipo.Instalador`, com `ExeInstalado` (onde o programa fica), `Silencioso` (o que passar para instalar sem perguntas; `/S` por padrão) e, se o programa também se atualiza sozinho, `VersaoNoExe = true` (a versão vem do próprio .exe instalado, e não do que o launcher anotou). O FotoPrint é assim desde a 1.6.0: antes era um .exe solto na pasta do launcher, que é apagado na primeira vez que ele abre o FotoPrint instalado.
 
 Programa novo: uma linha em `src/Catalogo.cs`, uma ferramenta no MC Hub e uma release com o `.exe` no repositório dele.

@@ -35,6 +35,28 @@ namespace MCLauncher
         public bool Instalado => File.Exists(Exe);
         public bool TemAnterior => !Instalador && File.Exists(ExeAnterior) && LerEstado().Anterior != null;
 
+        /// <summary>A versão que está neste PC ("v1.8.5"), ou null.</summary>
+        public string VersaoAtual(Estado e = null)
+        {
+            if (prog.VersaoNoExe && Instalado)
+                try { var i = FileVersionInfo.GetVersionInfo(Exe); return "v" + i.FileMajorPart + "." + i.FileMinorPart + "." + i.FileBuildPart; } catch { }
+            return (e ?? LerEstado()).Versao;
+        }
+
+        static Version Numero(string tag) => tag != null && Version.TryParse(tag.TrimStart('v', 'V'), out var v) ? new Version(v.Major, v.Minor, Math.Max(v.Build, 0)) : null;
+
+        /// <summary>A última publicada já está aqui (ou é mais velha que a daqui, ou foi recusada em "Voltar versão").</summary>
+        public bool EmDia(string ultima, Estado e = null)
+        {
+            e = e ?? LerEstado();
+            if (ultima == e.Pular) return true;
+            var atual = VersaoAtual(e);
+            if (ultima == atual) return true;
+            var a = Numero(atual);
+            var u = Numero(ultima);
+            return a != null && u != null && a >= u;
+        }
+
         public Estado LerEstado()
         {
             try { return new JavaScriptSerializer().Deserialize<Estado>(File.ReadAllText(ArqEstado)) ?? new Estado(); }
@@ -74,6 +96,7 @@ namespace MCLauncher
                 var e = LerEstado();
                 Gravar(new Estado { Versao = e.Anterior ?? e.Versao });
             }
+            if (Instalador && Instalado) LimparCopiaSolta();
             if (!buscar && Instalado) return null;
             try
             {
@@ -81,7 +104,7 @@ namespace MCLauncher
                 var estado = LerEstado();
                 if (ultima == null)
                     return Instalado ? null : throw new FileNotFoundException("O " + prog.Nome + " ainda não foi publicado.");
-                if (Instalado && (ultima == estado.Versao || ultima == estado.Pular)) return null;
+                if (Instalado && EmDia(ultima, estado)) return null;
                 if (Instalado && EmUso()) return null; // aberto agora: atualiza na próxima vez
 
                 progresso(Instalado ? "Atualizando" : "Baixando", 0);
@@ -107,8 +130,7 @@ namespace MCLauncher
         {
             if (!Instalado) return null;
             var ultima = await GitHub.UltimaVersao(prog.Repo, ct).ConfigureAwait(false);
-            var estado = LerEstado();
-            return ultima == null || ultima == estado.Versao || ultima == estado.Pular ? null : ultima;
+            return ultima == null || EmDia(ultima) ? null : ultima;
         }
 
         /// <summary>Roda o instalador sem perguntas e confere se o programa apareceu.</summary>
@@ -119,7 +141,7 @@ namespace MCLauncher
             File.Move(novo, inst);
             try
             {
-                using (var p = Process.Start(new ProcessStartInfo(inst, "/S") { UseShellExecute = false }))
+                using (var p = Process.Start(new ProcessStartInfo(inst, prog.Silencioso) { UseShellExecute = false }))
                 {
                     if (!p.WaitForExit(300000)) throw new TimeoutException("O instalador não terminou.");
                     if (p.ExitCode != 0 || !Instalado) throw new InvalidDataException("O instalador do " + prog.Nome + " não funcionou.");
@@ -127,6 +149,20 @@ namespace MCLauncher
                 Gravar(new Estado { Versao = versao });
             }
             finally { try { File.Delete(inst); } catch { } }
+            LimparCopiaSolta();
+        }
+
+        /// <summary>
+        /// O programa passou de .exe solto (guardado aqui) para instalador: apaga a cópia velha e aponta para o instalado o
+        /// ícone dos atalhos que usavam ela. Se a cópia velha estiver aberta, tenta de novo na próxima vez.
+        /// </summary>
+        void LimparCopiaSolta()
+        {
+            var velho = Path.Combine(pasta, Path.GetFileName(prog.ExeInstalado));
+            if (!File.Exists(velho) && !Directory.Exists(Path.Combine(pasta, "anterior"))) return;
+            try { Instalacao.TrocarIcone(velho, Exe); } catch (Exception e) { Instalacao.Registrar(prog.Id, e); }
+            try { if (File.Exists(velho)) File.Delete(velho); } catch { return; }
+            try { Directory.Delete(Path.Combine(pasta, "anterior"), true); } catch { }
         }
 
         void Trocar(string novo, Estado estado, string versao)

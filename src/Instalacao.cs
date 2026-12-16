@@ -128,6 +128,20 @@ namespace MCLauncher
             catch (Exception e) { Registrar("migrar", e); return false; }
         }
 
+        /// <summary>Atalhos do launcher cujo ícone vem de um .exe que vai sumir passam a usar o ícone de outro.</summary>
+        public static void TrocarIcone(string de, string para)
+        {
+            var shell = Shell();
+            foreach (var f in AtalhosPara(Exe))
+            {
+                dynamic a = shell.CreateShortcut(f);
+                string icone = a.IconLocation ?? "";
+                if (!icone.StartsWith(de + ",", StringComparison.OrdinalIgnoreCase) && !string.Equals(icone, de, StringComparison.OrdinalIgnoreCase)) continue;
+                a.IconLocation = para + ",0";
+                a.Save();
+            }
+        }
+
         static dynamic Shell() => Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell"));
 
         /// <summary>Atalhos da área de trabalho e da pasta de sites que abrem por este .exe</summary>

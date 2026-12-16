@@ -23,6 +23,10 @@ namespace MCLauncher
         public string Id, Nome, Descricao, Repo, Arquivo;
         /// <summary>Instalador: onde fica o .exe depois de instalado</summary>
         public string ExeInstalado;
+        /// <summary>Instalador: o que passar para ele instalar sem perguntas</summary>
+        public string Silencioso = "/S";
+        /// <summary>Instalador: a versão instalada vem do próprio .exe (o programa também se atualiza sozinho)</summary>
+        public bool VersaoNoExe;
         /// <summary>Site e Drive: endereço</summary>
         public string Url;
         /// <summary>Site: identificação do aplicativo no Chrome, se conhecida</summary>
@@ -43,7 +47,10 @@ namespace MCLauncher
 
         public static readonly IReadOnlyList<Programa> Programas = new[]
         {
-            new Programa { Id = "fotoprint", Nome = "FotoPrint", Descricao = "Impressão de fotos em layouts", Repo = "Kelven-Colombo/FotoPrint", Arquivo = "FotoPrint.exe" },
+            // Desde a 1.6.0 pelo instalador do FotoPrint (1.8.5 ou mais nova). Até a 1.5.0 era um .exe solto na pasta do launcher.
+            new Programa { Id = "fotoprint", Nome = "FotoPrint", Descricao = "Impressão de fotos em layouts", Repo = "Kelven-Colombo/FotoPrint", Arquivo = "FotoPrint-Instalar.exe", Tipo = Tipo.Instalador,
+                ExeInstalado = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Programs\FotoPrint\FotoPrint.exe"),
+                Silencioso = "--instalar --silencioso", VersaoNoExe = true },
             new Programa { Id = "kbench", Nome = "K-Bench", Descricao = "Manutenção e diagnóstico do PC", Repo = "Kelven-Colombo/K-Bench", Arquivo = "K-Bench.exe" },
             new Programa { Id = "downme", Nome = "Downme", Descricao = "Baixar música e vídeo do YouTube", Repo = "Kelven-Colombo/Downme", Arquivo = "Downme-Setup.exe", Tipo = Tipo.Instalador,
                 ExeInstalado = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Programs\downme\Downme.exe") },

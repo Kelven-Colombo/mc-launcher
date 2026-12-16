@@ -91,11 +91,11 @@ namespace MCLauncher
             var a = new Atualizador(p);
             var estado = a.Instalado ? a.LerEstado() : null;
             // Já atualizado por outro caminho (pelo MC Hub, por exemplo)
-            if (novidades.TryGetValue(p.Id, out var nova) && (!a.Instalado || estado.Versao == nova)) { novidades.Remove(p.Id); nova = null; }
+            if (novidades.TryGetValue(p.Id, out var nova) && (!a.Instalado || a.EmDia(nova, estado))) { novidades.Remove(p.Id); nova = null; }
 
             var nome = new TextBlock { Text = p.Nome, FontSize = 16, FontWeight = FontWeights.Bold, TextTrimming = TextTrimming.CharacterEllipsis };
             var sub = new TextBlock { FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 0) };
-            sub.Text = p.Descricao + (!a.Instalado ? " · será baixado ao abrir" : estado.Versao is string v ? " · " + v : "");
+            sub.Text = p.Descricao + (!a.Instalado ? " · será baixado ao abrir" : a.VersaoAtual(estado) is string v ? " · " + v : "");
             sub.SetResourceReference(TextBlock.ForegroundProperty, "Texto3");
             if (nova != null)
             {
@@ -131,7 +131,7 @@ namespace MCLauncher
                 {
                     if (a.EmUso()) { Avisar("Feche o " + p.Nome + " para atualizar."); return; }
                     await Fazer(p, () => new JanelaAbrir(p, abrir: false).Executar());
-                    if (a.LerEstado().Versao == nova) { novidades.Remove(p.Id); Avisar(p.Nome + " atualizado para " + nova + "."); Montar(); }
+                    if (a.EmDia(nova)) { novidades.Remove(p.Id); Avisar(p.Nome + " atualizado para " + nova + "."); Montar(); }
                 };
                 botoes.Children.Add(atualizar);
             }
