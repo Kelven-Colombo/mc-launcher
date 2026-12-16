@@ -9,21 +9,34 @@ using System.Windows;
 namespace MCLauncher
 {
     /// <summary>
-    /// Pasta ou arquivo do Drive da loja, criado pelo MC Hub (anexos das pendências):
-    /// "mchub://drive/&lt;id no Drive&gt;/MC%20Hub%5CPend%C3%AAncias%5C…". O caminho é dentro do Meu Drive e só vale
-    /// dentro da pasta "MC Hub". Sem o Drive da loja neste PC (ou se o arquivo ainda não chegou), abre no navegador.
+    /// Pasta ou arquivo do Drive da loja, vindo do MC Hub (anexos das pendências). Dois tipos de link:
+    ///   "mchub://drive/&lt;id&gt;/&lt;caminho&gt;"  abre a pasta (ou o arquivo) no Explorador;
+    ///   "mchub://local/&lt;id&gt;/&lt;caminho&gt;"  mostra o arquivo selecionado na pasta dele (botão de pasta do anexo).
+    /// O caminho é dentro do Meu Drive ("MC Hub\Pendências\…" ou qualquer outra pasta), sem "..". Sem o Drive da loja
+    /// neste PC (ou se ainda não chegou), abre no navegador pelo id.
     /// </summary>
     public static class DriveLoja
     {
-        const string Prefixo = "mchub://drive/";
+        static readonly string[] Prefixos = { "mchub://drive/", "mchub://local/" };
+        /// <summary>Arquivos do Google (Docs, Planilhas…) aparecem no Drive do PC com estas terminações.</summary>
+        static readonly string[] DoGoogle = { ".gdoc", ".gsheet", ".gslides", ".gdraw", ".gform", ".gsite", ".gmap", ".gjam", ".glink" };
 
-        public static bool EhPedido(string[] args) => args.Length == 1 && args[0].StartsWith(Prefixo, StringComparison.OrdinalIgnoreCase);
+        public class Pedido
+        {
+            public string Id;
+            public string Caminho;
+            /// <summary>Mostrar o arquivo selecionado na pasta (em vez de abrir)</summary>
+            public bool Mostrar;
+        }
+
+        public static bool EhPedido(string[] args) => args.Length == 1 && Prefixos.Any(p => args[0].StartsWith(p, StringComparison.OrdinalIgnoreCase));
 
         /// <summary>id e caminho conferidos; null se o link não serve.</summary>
-        public static Tuple<string, string> Pedido(string[] args)
+        public static Pedido Ler(string[] args)
         {
             if (!EhPedido(args)) return null;
-            var resto = args[0].Substring(Prefixo.Length).TrimEnd('/');
+            var mostrar = args[0].StartsWith(Prefixos[1], StringComparison.OrdinalIgnoreCase);
+            var resto = args[0].Substring(Prefixos[0].Length).TrimEnd('/');
             var barra = resto.IndexOf('/');
             if (barra <= 0) return null;
             string id, caminho;
@@ -35,32 +48,49 @@ namespace MCLauncher
             catch { return null; }
             if (!Regex.IsMatch(id, @"\A[A-Za-z0-9_-]{10,128}\z")) return null;
             caminho = Conferir(caminho);
-            return caminho == null ? null : Tuple.Create(id, caminho);
+            return caminho == null ? null : new Pedido { Id = id, Caminho = caminho, Mostrar = mostrar };
         }
 
-        /// <summary>"MC Hub\…", sem "..", sem unidade e sem caracteres que o Windows não aceita.</summary>
+        /// <summary>Caminho dentro do Meu Drive: sem "..", sem unidade, sem começar com \ e sem caracteres que o Windows não aceita.</summary>
         public static string Conferir(string caminho)
         {
             var c = (caminho ?? "").Trim();
             if (c.Length == 0 || c.Length > 400) return null;
-            if (!c.StartsWith("MC Hub\\", StringComparison.Ordinal)) return null;
             if (c.IndexOfAny(new[] { '/', ':', '*', '?', '"', '<', '>', '|' }) >= 0 || c.Any(ch => ch < ' ')) return null;
-            if (c.Split('\\').Any(p => p.Length == 0 || p == "." || p == "..")) return null;
+            if (c.Split('\\').Any(p => p.Trim().Length == 0 || p == "." || p == "..")) return null;
             return c;
         }
 
-        public static void Abrir(string id, string caminho)
+        /// <summary>O arquivo no PC (com a terminação dos arquivos do Google, se for um), ou null.</summary>
+        static string Achar(string completo)
         {
-            var web = "https://drive.google.com/open?id=" + Uri.EscapeDataString(id);
+            if (File.Exists(completo) || Directory.Exists(completo)) return completo;
+            return DoGoogle.Select(t => completo + t).FirstOrDefault(File.Exists);
+        }
+
+        public static void Abrir(Pedido p)
+        {
+            var web = "https://drive.google.com/open?id=" + Uri.EscapeDataString(p.Id);
             var raiz = Sites.PastaDoDrive();
             if (raiz == null) { Sites.AbrirComContaDaLoja(web); return; }
-            var completo = Path.Combine(raiz, caminho);
+            var completo = Path.Combine(raiz, p.Caminho);
             // Anexo que acabou de ser enviado: o Drive do PC pode levar alguns segundos para baixar
-            for (var i = 0; i < 20 && !Directory.Exists(completo) && !File.Exists(completo); i++) Thread.Sleep(500);
-            if (Directory.Exists(completo)) { Process.Start(new ProcessStartInfo("explorer.exe", "\"" + completo + "\"") { UseShellExecute = true }); return; }
-            if (File.Exists(completo)) { Process.Start(new ProcessStartInfo(completo) { UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(completo) ?? "" }); return; }
-            MessageBox.Show("Ainda não chegou no Drive deste computador (pode levar alguns minutos):\n\n" + caminho + "\n\nVou abrir no navegador.", "MC Launcher", MessageBoxButton.OK, MessageBoxImage.Information);
+            string achado = null;
+            for (var i = 0; i < 20 && (achado = Achar(completo)) == null; i++) Thread.Sleep(500);
+            if (achado != null && Directory.Exists(achado)) { Explorar("\"" + achado + "\""); return; }
+            if (achado != null)
+            {
+                if (p.Mostrar) Explorar("/select,\"" + achado + "\"");
+                else Process.Start(new ProcessStartInfo(achado) { UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(achado) ?? "" });
+                return;
+            }
+            // Arquivo não está no PC, mas a pasta sim: abre a pasta
+            var pasta = Path.GetDirectoryName(completo);
+            if (p.Mostrar && pasta != null && Directory.Exists(pasta)) { Explorar("\"" + pasta + "\""); return; }
+            MessageBox.Show("Ainda não chegou no Drive deste computador (pode levar alguns minutos):\n\n" + p.Caminho + "\n\nVou abrir no navegador.", "MC Launcher", MessageBoxButton.OK, MessageBoxImage.Information);
             Sites.AbrirComContaDaLoja(web);
         }
+
+        static void Explorar(string argumentos) => Process.Start(new ProcessStartInfo("explorer.exe", argumentos) { UseShellExecute = true });
     }
 }
